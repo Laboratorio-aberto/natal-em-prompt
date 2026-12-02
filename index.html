@@ -152,7 +152,7 @@ mark{background:var(--gold);color:#22161a;border-radius:3px;padding:0 2px}
       <li>Escolhe a melhor imagem e envia o código para o ecrã. A foto real do prato pode ir para o grupo da sessão.</li>
       <li>Na revelação, a sala adivinha o prato e vota no quanto a imagem se parece com o real.</li>
     </ol>
-    <p class="note">As imagens são geradas pelo serviço gratuito Pollinations.ai. Se estiver ocupado, espera uns segundos e tenta de novo: a tentativa só conta quando a imagem aparece.</p>
+    <p class="note">As imagens são geradas com o modelo FLUX (Cloudflare Workers AI), com o Pollinations.ai como reserva. Uma tentativa só conta quando a imagem aparece.</p>
   </div>
   <div class="panel">
     <h3>Verificador de prompt</h3>
@@ -308,29 +308,42 @@ function check(){const stems=banned();const txt=$('#prompt').value;let hits=new 
   return hits.size}
 ['#dish','#ctry','#extra','#prompt'].forEach(s=>$(s).addEventListener('input',check));check();
 
-/* geração de imagens (Pollinations.ai) */
+/* geração de imagens
+   Gerador principal: o teu Worker do Cloudflare. Cola o endereço dele entre as aspas, por exemplo
+   const WORKER_URL='https://natal-em-prompt.o-teu-nome.workers.dev';
+   Se ficar vazio, ou se o Worker falhar, o site usa o Pollinations.ai como reserva. */
+const WORKER_URL='';
 const POLL='https://image.pollinations.ai/prompt/';
+async function genCF(p,seed){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),60000);
+  try{const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,seed}),signal:ac.signal});
+    if(!r.ok)throw new Error('worker '+r.status);const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('tipo');
+    const d=await shrink(b);if(!d)throw new Error('imagem');return d}finally{clearTimeout(t)}}
 const imgURL=(p,seed)=>POLL+encodeURIComponent(p)+'?width=768&height=576&nologo=true&model=flux&seed='+seed;
 let shots=load('np-shots',[]);let pick=load('np-pick',-1);tries=shots.length;let busy=false;
 try{$('#me').value=localStorage.getItem('np-me')||''}catch(e){}
 $('#me').addEventListener('input',()=>{try{localStorage.setItem('np-me',$('#me').value)}catch(e){}});
+const shotSrc=s=>/^data:image\//.test(s.img||'')?s.img:imgURL(s.p,s.seed);
 function drawShots(){drawDots();$('#gen').disabled=busy||tries>=3;$('#gen').style.opacity=$('#gen').disabled?.5:1;
-  $('#thumbs').innerHTML=shots.map((s,i)=>`<button data-k="${i}" class="${i===pick?'sel':''}" aria-label="Escolher a imagem ${i+1}"><img src="${esc(imgURL(s.p,s.seed))}" alt="Tentativa ${i+1}"></button>`).join('');
-  if(!busy&&pick>=0&&shots[pick]){const s=shots[pick];$('#genbox').innerHTML=`<img src="${esc(imgURL(s.p,s.seed))}" alt="Imagem escolhida">`}}
+  $('#thumbs').innerHTML=shots.map((s,i)=>`<button data-k="${i}" class="${i===pick?'sel':''}" aria-label="Escolher a imagem ${i+1}"><img src="${esc(shotSrc(s))}" alt="Tentativa ${i+1}"></button>`).join('');
+  if(!busy&&pick>=0&&shots[pick]){$('#genbox').innerHTML=`<img src="${esc(shotSrc(shots[pick]))}" alt="Imagem escolhida">`}}
+function addShot(s){busy=false;shots.push(s);tries=shots.length;pick=shots.length-1;
+  if(!save('np-shots',shots)){shots[shots.length-1]={p:s.p,seed:s.seed,src:s.src};save('np-shots',shots);shots[shots.length-1]=s}
+  save('np-pick',pick);drawShots();
+  $('#cmsg').textContent=tries>=3?'Usaste as 3 tentativas. Escolhe a melhor em baixo.':'Tentativa '+tries+' de 3. Afina o prompt e tenta de novo, ou fica com esta.'}
 $('#thumbs').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pick=+b.dataset.k;save('np-pick',pick);drawShots()};
-function generate(retry){const p=$('#prompt').value.trim();if(!p){$('#cmsg').textContent='Escreve primeiro um prompt.';return}
+async function generate(retry){const p=$('#prompt').value.trim();if(!p){$('#cmsg').textContent='Escreve primeiro um prompt.';return}
   if(check()){$('#cmsg').textContent='Retira as palavras proibidas antes de gerar.';return}
-  if(tries>=3)return;busy=true;drawShots();
+  if(tries>=3||busy&&!retry)return;busy=true;drawShots();
   const seed=Math.floor(Math.random()*1e9);const box=$('#genbox');
-  box.innerHTML='<div><div class="spin"></div><span class="hint">A gerar… pode demorar 10 a 40 segundos.</span></div>';
+  box.innerHTML='<div><div class="spin"></div><span class="hint">A gerar… pode demorar 5 a 40 segundos.</span></div>';
+  if(WORKER_URL&&!retry){try{const img=await genCF(p,seed);addShot({p,seed,src:'cf',img});return}
+    catch(e){$('#cmsg').textContent='O gerador principal não respondeu; a usar o de reserva.'}}
   const im=new Image();let done=false;
   const fail=()=>{if(done)return;done=true;busy=false;drawShots();
     if(!retry){box.innerHTML='<span class="hint">O serviço está ocupado. Nova tentativa automática dentro de 15 s (não conta como tentativa).</span>';setTimeout(()=>generate(true),15000)}
     else box.innerHTML='<span class="hint">Não foi possível gerar agora. Espera um pouco e carrega outra vez em Gerar imagem.</span>'};
   const to=setTimeout(fail,90000);
-  im.onload=()=>{if(done)return;done=true;clearTimeout(to);busy=false;shots.push({p,seed});tries=shots.length;pick=shots.length-1;
-    save('np-shots',shots);save('np-pick',pick);box.innerHTML='';box.appendChild(im);im.alt='Imagem gerada';drawShots();
-    $('#cmsg').textContent=tries>=3?'Usaste as 3 tentativas. Escolhe a melhor em baixo.':'Tentativa '+tries+' de 3. Afina o prompt e tenta de novo, ou fica com esta.'};
+  im.onload=()=>{if(done)return;done=true;clearTimeout(to);addShot({p,seed,src:'poll'})};
   im.onerror=()=>{clearTimeout(to);fail()};im.src=imgURL(p,seed)}
 $('#gen').onclick=()=>generate(false);
 let rarm=false;$('#reset').onclick=()=>{if(!rarm){rarm=true;$('#reset').textContent='Confirmar';setTimeout(()=>{rarm=false;$('#reset').textContent='Recomeçar'},4000);return}
@@ -341,11 +354,11 @@ const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
 function chosen(){const s=shots[pick];if(!s){$('#cmsg').textContent='Gera e escolhe uma imagem primeiro.';return null}return s}
 $('#code').onclick=async()=>{const s=chosen();if(!s)return;
-  const c='NP1:'+b64e(JSON.stringify({n:$('#me').value.trim()||'Anónimo',o:$('#ctry').value.trim(),d:$('#dish').value.trim(),p:s.p,seed:s.seed}));
+  const c='NP1:'+b64e(JSON.stringify({n:$('#me').value.trim()||'Anónimo',o:$('#ctry').value.trim(),d:$('#dish').value.trim(),p:s.p,seed:s.seed,src:s.src==='cf'?'cf':'poll'}));
   try{await navigator.clipboard.writeText(c);$('#cmsg').textContent='Código copiado. Cola-o no grupo da sessão.'}
   catch(e){$('#cmsg').textContent='Copia este código à mão: '+c}};
 $('#send').onclick=()=>{const s=chosen();if(!s)return;
-  entries.push({n:$('#me').value.trim()||'Anónimo',o:$('#ctry').value.trim(),d:$('#dish').value.trim(),p:s.p,seed:s.seed,ai:'',re:'',s:0});persist();renderGal();location.hash='galeria'};
+  entries.push({n:$('#me').value.trim()||'Anónimo',o:$('#ctry').value.trim(),d:$('#dish').value.trim(),p:s.p,seed:s.seed,src:s.src==='cf'?'cf':'poll',ai:/^data:image\//.test(s.img||'')?s.img:'',re:'',s:0});persist();renderGal();location.hash='galeria'};
 
 /* galeria */
 let entries=load('np-entries',[]);
@@ -355,13 +368,22 @@ function shrink(file){return new Promise(res=>{if(!file){res('');return}const r=
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>res('');im.src=r.result};
   r.onerror=()=>res('');r.readAsDataURL(file)})}
 const safeImg=u=>/^data:image\//.test(u||'')?u:'';
-const aiSrc=e=>safeImg(e.ai)||(e.seed!=null&&e.p?imgURL(e.p,e.seed):'');
+const aiSrc=e=>safeImg(e.ai)||(e.seed!=null&&e.p&&(e.src!=='cf'||e.fb)?imgURL(e.p,e.seed):'');
+let queueOn=false;
+async function processQueue(){if(queueOn)return;queueOn=true;
+  try{for(const e of entries){if(e.src!=='cf'||safeImg(e.ai)||e.fb)continue;
+    if(!WORKER_URL){e.fb=true;continue}
+    $('#imsg').textContent='A gerar as imagens importadas…';
+    try{e.ai=await genCF(e.p,e.seed)}catch(err){e.fb=true}
+    persist();renderGal()}
+    $('#imsg').textContent=entries.some(e=>e.fb&&e.src==='cf')?'Algumas imagens foram geradas pelo serviço de reserva e podem diferir das originais.':'';
+  }finally{queueOn=false;renderGal()}}
 function persist(){if(!save('np-entries',entries))$('#amsg').textContent='Atenção: o browser não guardou (memória cheia). A galeria funciona até fechares a página.'}
 function rankHTML(){if(!entries.length)return '<li><span class="hint">Ainda sem receitas.</span></li>';
   return [...entries].sort((a,b)=>b.s-a.s).map((e,i)=>`<li><span>${i+1}. ${esc(e.n)} <span class="hint">· ${esc(e.o)}</span></span><b>${e.s} pts</b></li>`).join('')}
 function renderGal(){$('#rank').innerHTML=rankHTML();$('#rank2').innerHTML=rankHTML();
   if(!entries.length){$('#gal').innerHTML='<div class="empty">A galeria está vazia. Adiciona a primeira receita no formulário acima, ou usa “Levar para a galeria” no verificador de prompt.</div>';return}
-  $('#gal').innerHTML='<div class="grid">'+entries.map((e,i)=>`<div class="entry"><div class="ph">${aiSrc(e)?`<img src="${esc(aiSrc(e))}" alt="Imagem gerada para ${esc(e.n)}">`:'sem imagem da IA'}</div>
+  $('#gal').innerHTML='<div class="grid">'+entries.map((e,i)=>`<div class="entry"><div class="ph">${aiSrc(e)?`<img src="${esc(aiSrc(e))}" alt="Imagem gerada para ${esc(e.n)}">`:(e.src==='cf'&&!e.fb?'a gerar a imagem…':'sem imagem da IA')}</div>
     <div class="bd"><strong>${esc(e.n)}</strong><span class="hint">${esc(e.o)}</span><span class="pr">${esc(e.p)}</span>
     <label class="addreal">${safeImg(e.re)?'Foto real ✓ (trocar)':'Juntar foto real'}<input type="file" accept="image/*" data-f="${i}"></label>
     <div class="score"><button data-i="${i}" data-d="-1" aria-label="Menos um ponto">−</button><b>${e.s}</b><button data-i="${i}" data-d="1" aria-label="Mais um ponto">+</button>
@@ -376,15 +398,15 @@ $('#impb').onclick=()=>{const found=$('#imp').value.match(/NP1:[A-Za-z0-9_-]+/g)
   found.forEach(c=>{try{const o=JSON.parse(b64d(c.slice(4)));
     if(typeof o.p!=='string'||typeof o.seed!=='number')throw 0;
     if(entries.some(e=>e.seed===o.seed&&e.p===o.p))return;
-    entries.push({n:String(o.n||'Anónimo').slice(0,60),o:String(o.o||'').slice(0,80),d:String(o.d||'').slice(0,80),p:o.p.slice(0,1500),seed:o.seed,ai:'',re:'',s:0});n++}catch(e){bad++}});
-  persist();renderGal();$('#imsg').textContent=found.length?`${n} receita(s) importada(s)${bad?`, ${bad} código(s) inválido(s)`:''}.`:'Nenhum código NP1: encontrado.';if(n)$('#imp').value=''};
+    entries.push({n:String(o.n||'Anónimo').slice(0,60),o:String(o.o||'').slice(0,80),d:String(o.d||'').slice(0,80),p:o.p.slice(0,1500),seed:o.seed,src:o.src==='cf'?'cf':'poll',ai:'',re:'',s:0});n++}catch(e){bad++}});
+  persist();renderGal();processQueue();$('#imsg').textContent=found.length?`${n} receita(s) importada(s)${bad?`, ${bad} código(s) inválido(s)`:''}.`:'Nenhum código NP1: encontrado.';if(n)$('#imp').value=''};
 $('#addf').addEventListener('submit',async ev=>{ev.preventDefault();$('#amsg').textContent='A preparar imagens…';
   const ai=await shrink($('#gi').files[0]),re=await shrink($('#gr').files[0]);
   entries.push({n:$('#gn').value.trim(),o:$('#go').value.trim(),d:$('#gd').value.trim(),p:$('#gp').value.trim(),ai,re,s:0});
   $('#amsg').textContent='Adicionada.';persist();renderGal();ev.target.reset()});
 let armed=false;$('#clr').onclick=()=>{if(!armed){armed=true;$('#clr').textContent='Confirmar: apagar tudo';setTimeout(()=>{armed=false;$('#clr').textContent='Apagar tudo'},4000);return}
   entries=[];persist();renderGal();armed=false;$('#clr').textContent='Apagar tudo'};
-renderGal();
+renderGal();processQueue();
 
 /* revelação */
 let ri=0;const rev=$('#rev');
