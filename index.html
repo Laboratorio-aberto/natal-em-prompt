@@ -169,6 +169,7 @@ mark{background:var(--gold);color:#22161a;border-radius:3px;padding:0 2px}
       <button class="btn ghost" id="reset">Recomeçar</button>
     </div>
     <p class="hint" id="cmsg"></p>
+    <p class="hint" id="emsg"></p>
     <div class="genbox" id="genbox"><span class="hint">A imagem gerada aparece aqui.</span></div>
     <div class="thumbs" id="thumbs"></div>
     <label for="me">O teu nome</label><input id="me" placeholder="ex.: Ana">
@@ -316,7 +317,7 @@ const WORKER_URL='https://natal-em-prompt.forumcafe.workers.dev';
 const POLL='https://image.pollinations.ai/prompt/';
 async function genCF(p,seed){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),60000);
   try{const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,seed}),signal:ac.signal});
-    if(!r.ok)throw new Error('worker '+r.status);const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('tipo');
+    if(!r.ok){let t='';try{t=(await r.text()).slice(0,160)}catch(x){}throw new Error('erro '+r.status+(t?': '+t:''))}const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('tipo');
     const d=await shrink(b);if(!d)throw new Error('imagem');return d}finally{clearTimeout(t)}}
 const imgURL=(p,seed)=>POLL+encodeURIComponent(p)+'?width=768&height=576&nologo=true&model=flux&seed='+seed;
 let shots=load('np-shots',[]);let pick=load('np-pick',-1);tries=shots.length;let busy=false;
@@ -335,9 +336,9 @@ async function generate(retry){const p=$('#prompt').value.trim();if(!p){$('#cmsg
   if(check()){$('#cmsg').textContent='Retira as palavras proibidas antes de gerar.';return}
   if(tries>=3||busy&&!retry)return;busy=true;drawShots();
   const seed=Math.floor(Math.random()*1e9);const box=$('#genbox');
-  box.innerHTML='<div><div class="spin"></div><span class="hint">A gerar… pode demorar 5 a 40 segundos.</span></div>';
+  box.innerHTML='<div><div class="spin"></div><span class="hint">A gerar… pode demorar 5 a 40 segundos.</span></div>';$('#emsg').textContent='';
   if(WORKER_URL&&!retry){try{const img=await genCF(p,seed);addShot({p,seed,src:'cf',img});return}
-    catch(e){$('#cmsg').textContent='O gerador principal não respondeu; a usar o de reserva.'}}
+    catch(e){$('#emsg').textContent='Gerador principal falhou ('+(e&&e.name==='AbortError'?'sem resposta em 60 s':(e&&e.message)||'erro de ligação')+'). Foi usado o de reserva.'}}
   const im=new Image();let done=false;
   const fail=()=>{if(done)return;done=true;busy=false;drawShots();
     if(!retry){box.innerHTML='<span class="hint">O serviço está ocupado. Nova tentativa automática dentro de 15 s (não conta como tentativa).</span>';setTimeout(()=>generate(true),15000)}
