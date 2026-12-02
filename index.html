@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natal em Prompt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festivo mas académico — um convívio de doutorandos com humor de "paper".
+   IDEA: uma ficha de receita de Natal que se transforma em artigo de revista científica.
+   PICTURE: mesa de Natal desenhada com doces de vários países e um balão de prompt.
+   COLOUR and TYPE: arando profundo #7a1d2b dominante, branco, dourado #e8a92c como acento; DM Serif Display + Work Sans.
+   LAYOUT: barra de navegação com temporizador; uma vista de cada vez; jogo e paper em duas colunas que empilham.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#170b0f);--ink:light-dark(#22161a,#f6ecee);--soft:light-dark(#6b5a5f,#c4b0b6);--red:#7a1d2b;--redi:light-dark(#7a1d2b,#e0707f);--gold:#e8a92c;--line:light-dark(#ead9dc,#3a2329);--card:light-dark(#fbf4f5,#22121a);--ok:light-dark(#1f6b45,#7fd3a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(28px,4vw,38px)}h3{font-size:22px}
+a{color:var(--redi)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px max(5vw,16px)}
+nav .brand{font-family:"DM Serif Display",serif;font-size:22px;margin-right:auto}
+nav a{color:#fff;text-decoration:none;padding:10px 6px;border-bottom:2px solid transparent}
+nav a.on{border-color:var(--gold)}
+.timer{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.22);border-radius:22px;padding:3px 4px 3px 12px}
+.timer b{font-variant-numeric:tabular-nums;font-size:18px;min-width:3.2em}
+.timer button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:16px;min-height:34px;padding:0 9px;font:500 13px "Work Sans",system-ui,sans-serif;cursor:pointer}
+.timer.end{animation:pulse 1s 6}@keyframes pulse{50%{background:var(--gold)}}
+@media(prefers-reduced-motion:reduce){.timer.end{animation:none;background:var(--gold)}}
+section{display:none}section.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
+.hero svg{width:100%;height:auto;display:block}
+.lede{font-size:17px;color:var(--soft);max-width:60ch}
+.agenda{list-style:none;padding:0;margin:20px 0 0}
+.agenda li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.agenda time{font-family:"DM Serif Display",serif;font-size:26px;color:var(--redi);white-space:nowrap}
+.agenda a{font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input,textarea,select{width:100%;font:16px "Work Sans",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--red);color:#fff;font:600 15px "Work Sans",system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--redi);border:1.5px solid currentColor}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.hint{font-size:14px;color:var(--soft)}
+.panel{background:var(--card);border-radius:14px;padding:20px}
+.rules{padding-left:1.2em}.rules li{margin:6px 0}
+.preview{white-space:pre-wrap;padding:14px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);min-height:70px}
+mark{background:var(--gold);color:#22161a;border-radius:3px;padding:0 2px}
+.verdict{font-weight:600;margin-top:10px}.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--redi)}
+.dots{display:flex;gap:6px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--redi)}.dots i.used{background:var(--redi)}
+.genbox{margin-top:14px;aspect-ratio:4/3;border-radius:10px;background:var(--bg);border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;text-align:center;padding:10px}
+.genbox img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+.spin{width:38px;height:38px;border:4px solid var(--line);border-top-color:var(--redi);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 8px}@keyframes sp{to{transform:rotate(360deg)}}
+.thumbs{display:flex;gap:8px;margin-top:10px}.thumbs button{flex:1;max-width:120px;aspect-ratio:4/3;padding:0;border:3px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--line)}
+.thumbs button.sel{border-color:var(--gold)}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.addreal{font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:36px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:500 14px "Work Sans",system-ui,sans-serif;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;margin-top:20px}
+.entry{background:var(--card);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.entry .ph{aspect-ratio:4/3;background:var(--line);display:grid;place-items:center;color:var(--soft);font-size:14px}
+.entry img{width:100%;height:100%;object-fit:cover;display:block}
+.entry .bd{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.entry .pr{font-size:14px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.score{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto}
+.score button:not(.btn){width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+.score b{font-size:20px;min-width:2ch;text-align:center}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:14px;color:var(--soft);margin-top:20px}
+.rank{list-style:none;padding:0;margin:0}.rank li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+#rev{position:fixed;inset:0;z-index:20;background:#140a0d;color:#fff;display:none;flex-direction:column;padding:20px max(4vw,16px)}
+#rev.on{display:flex}
+#rev .stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-height:0}
+#rev.shown .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#rev figure{margin:0;display:flex;flex-direction:column;min-height:0}
+#rev figure img{flex:1;min-height:0;width:100%;object-fit:contain}
+#rev figcaption{padding-top:8px;color:#e9cfd4}
+#rev .real{display:none}#rev.shown .real{display:flex}
+#rev .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:14px}
+#rev .q{font-size:clamp(18px,2.4vw,26px);margin-right:auto;max-width:70ch}
+#rev .btn.ghost{color:#fff}
+.paper{background:#fff;color:#1b1b1b;border-radius:6px;padding:clamp(18px,3vw,36px);box-shadow:0 10px 30px rgba(60,10,20,.18);font:15px/1.6 Georgia,serif}
+.paper .jr{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font:12px "Work Sans",system-ui,sans-serif;color:#7a1d2b;border-bottom:2px solid #7a1d2b;padding-bottom:6px;margin-bottom:16px}
+.paper h3{font-size:26px;color:#1b1b1b}
+.paper .au{font-style:italic}.paper .af{font-size:13px;color:#555}
+.paper .abs{background:#f7eef0;padding:12px 14px;margin:14px 0;border-left:3px solid #7a1d2b}
+.paper h4{font:600 13px "Work Sans",system-ui,sans-serif;color:#7a1d2b;margin:16px 0 4px}
+.paper p{margin:0;white-space:pre-wrap}
+.wc{font-size:13px}.wc.over{color:var(--redi);font-weight:600}
+.note{font-size:13px;color:var(--soft);margin-top:8px}
+@media(max-width:900px){.hero,.cols{grid-template-columns:minmax(0,1fr)}#rev.shown .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr}}
+@media(max-width:600px){nav .brand{width:100%}.agenda time{font-size:21px}}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">Natal em Prompt</span>
+  <a href="#inicio">Início</a><a href="#jogo">Jogo</a><a href="#galeria">Galeria</a><a href="#paper">Paper de Natal</a><a href="#fecho">Fecho</a>
+  <div class="timer" id="timer" aria-live="polite"><b id="tv">10:00</b>
+    <button data-m="5">5</button><button data-m="10">10</button><button data-m="15">15</button><button id="tgo">▶</button></div>
+</nav>
+
+<section id="inicio" class="band"><div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Natal em Prompt: receitas, imagens e papers</h1>
+      <p class="lede">Um convívio de Natal do Fórum Café. Cada pessoa traz uma receita de Natal da sua terra, descreve-a a uma IA sem dizer o nome e, no fim, transformamos a receita num artigo científico.</p>
+      <p><strong>18 de dezembro de 2026 · 13h00–14h30 · Sala de Estudo, IE-ULisboa</strong></p>
+      <ol class="agenda">
+        <li><time>13:00</time><span><strong>Chegada e mapa das receitas.</strong> Comida, conversa e de onde vem cada receita.</span></li>
+        <li><time>13:15</time><span><a href="#jogo">Ronda 1 · Diz o que comes</a>: prompts sem palavras proibidas, 3 tentativas, adivinhem o prato.</span></li>
+        <li><time>13:45</time><span><a href="#paper">Ronda 2 · Paper de Natal</a>: grupos internacionais escrevem um mini-artigo de uma receita.</span></li>
+        <li><time>14:15</time><span><a href="#fecho">Apresentações relâmpago, votação e reflexão</a> sobre a forma como a IA representa culturas.</span></li>
+      </ol>
+    </div>
+    <svg viewBox="0 0 520 420" role="img" aria-label="Mesa de Natal com doces de vários países e um balão de prompt">
+      <defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f2535"/><stop offset="1" stop-color="#5c1420"/></linearGradient>
+      <radialGradient id="pl" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9dfe1"/></radialGradient></defs>
+      <rect x="0" y="250" width="520" height="170" rx="18" fill="url(#tb)"/>
+      <path d="M0 262h520" stroke="#e8a92c" stroke-width="3" stroke-dasharray="2 10"/>
+      <ellipse cx="140" cy="318" rx="98" ry="30" fill="url(#pl)"/>
+      <ellipse cx="140" cy="300" rx="72" ry="30" fill="#c98a3d"/><ellipse cx="140" cy="292" rx="72" ry="28" fill="#e0a75a"/>
+      <ellipse cx="140" cy="292" rx="26" ry="10" fill="#8f2535"/>
+      <g fill="#e8a92c"><circle cx="100" cy="284" r="6"/><circle cx="178" cy="286" r="6"/></g><g fill="#3f8a4f"><rect x="118" y="276" width="12" height="7" rx="3"/><rect x="160" y="300" width="12" height="7" rx="3"/></g><g fill="#c0303f"><circle cx="128" cy="304" r="5"/><circle cx="190" cy="296" r="5"/></g>
+      <ellipse cx="370" cy="336" rx="96" ry="26" fill="url(#pl)"/>
+      <path d="M314 330c0-60 20-92 56-92s56 32 56 92z" fill="#d9a04f"/><path d="M314 330c0-60 20-92 56-92 10 0 18 2 25 7-24 2-40 32-42 85z" fill="#efc073" opacity=".7"/>
+      <path d="M318 330h104" stroke="#8a5a23" stroke-width="6" stroke-linecap="round"/>
+      <g fill="#6b3a1d"><circle cx="350" cy="290" r="4"/><circle cx="380" cy="270" r="4"/><circle cx="396" cy="300" r="4"/></g>
+      <rect x="226" y="350" width="80" height="34" rx="14" fill="#f4ede6"/><path d="M232 352h68" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <g stroke="#e9dfe1" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"><path d="M130 250c-10-14 10-22 0-36"/><path d="M152 250c-10-14 10-22 0-36"/><path d="M370 226c-10-14 10-22 0-36"/></g>
+      <path d="M210 30h290a16 16 0 0 1 16 16v96a16 16 0 0 1-16 16H300l-34 34 4-34h-60a16 16 0 0 1-16-16V46a16 16 0 0 1 16-16z" fill="#7a1d2b"/>
+      <text x="226" y="70" fill="#fff" font-family="Work Sans" font-size="16">“Pão doce em anel, dourado,</text>
+      <text x="226" y="94" fill="#fff" font-family="Work Sans" font-size="16">frutas cristalizadas</text>
+      <text x="226" y="118" fill="#fff" font-family="Work Sans" font-size="16">verdes e vermelhas…”</text>
+      <text x="226" y="142" fill="#e8a92c" font-family="Work Sans" font-size="14" font-weight="600">tentativa 1 de 3</text>
+      <g fill="#e8a92c"><path d="M60 60l6 14 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2z"/><circle cx="120" cy="140" r="3"/><circle cx="40" cy="190" r="2.5"/><circle cx="170" cy="70" r="2.5"/></g>
+    </svg>
+  </div>
+</div></section>
+
+<section id="jogo" class="band"><div class="wrap cols">
+  <div>
+    <h2>Ronda 1 · Diz o que comes</h2>
+    <ol class="rules">
+      <li>Em pares. Cada pessoa escreve um prompt que gere uma imagem da sua receita de Natal.</li>
+      <li><strong>Proibido</strong> escrever o nome do prato, o país, a região ou o gentílico. O verificador assinala-os e bloqueia a geração.</li>
+      <li>Carrega em <strong>Gerar imagem</strong>. Tens <strong>3 tentativas</strong>: afina o prompt entre cada uma.</li>
+      <li>Escolhe a melhor imagem e envia o código para o ecrã. A foto real do prato pode ir para o grupo da sessão.</li>
+      <li>Na revelação, a sala adivinha o prato e vota no quanto a imagem se parece com o real.</li>
+    </ol>
+    <p class="note">As imagens são geradas pelo serviço gratuito Pollinations.ai. Se estiver ocupado, espera uns segundos e tenta de novo: a tentativa só conta quando a imagem aparece.</p>
+  </div>
+  <div class="panel">
+    <h3>Verificador de prompt</h3>
+    <label for="dish">Nome do prato (fica em segredo)</label><input id="dish" value="Bolo-rei">
+    <label for="ctry">País ou região</label><input id="ctry" value="Portugal">
+    <label for="extra">Outras palavras proibidas (separadas por vírgulas)</label><input id="extra" value="">
+    <label for="prompt">O teu prompt</label>
+    <textarea id="prompt">Fotografia de um pão doce em forma de anel, massa dourada e fofa, coberto de frutas cristalizadas verdes, vermelhas e laranja, pinhões e açúcar em pó, sobre uma mesa de Natal com luz quente</textarea>
+    <div class="preview" id="pv"></div>
+    <div class="verdict" id="vd"></div>
+    <div class="row">
+      <span class="dots" id="dots"><i></i><i></i><i></i></span>
+      <button class="btn" id="gen">Gerar imagem</button>
+      <button class="btn ghost" id="reset">Recomeçar</button>
+    </div>
+    <p class="hint" id="cmsg"></p>
+    <div class="genbox" id="genbox"><span class="hint">A imagem gerada aparece aqui.</span></div>
+    <div class="thumbs" id="thumbs"></div>
+    <label for="me">O teu nome</label><input id="me" placeholder="ex.: Ana">
+    <div class="row">
+      <button class="btn" id="code">Copiar código para o ecrã</button>
+      <button class="btn ghost" id="send">Levar para a galeria (neste aparelho)</button>
+    </div>
+    <p class="note">Escolhe a melhor das 3 imagens, copia o código e cola-o no grupo da sessão (Teams ou WhatsApp). Quem está no computador projetado importa todos os códigos de uma vez.</p>
+  </div>
+</div></section>
+
+<section id="galeria" class="band"><div class="wrap">
+  <h2>Galeria e revelação</h2>
+  <p class="lede">Para usar no computador projetado. Importa os códigos que os participantes colaram no grupo: as imagens voltam a aparecer aqui. As fotos reais podem ser juntadas a cada receita. Os dados ficam só neste browser.</p>
+  <div class="cols">
+    <form class="panel" id="addf">
+      <h3>Nova receita</h3>
+      <label for="gn">Nome de quem participa</label><input id="gn" required>
+      <label for="go">Origem</label><input id="go" placeholder="ex.: Minho, Portugal">
+      <label for="gd">Prato (só aparece na revelação)</label><input id="gd" required>
+      <label for="gp">Prompt final</label><textarea id="gp"></textarea>
+      <label for="gi">Imagem gerada (opcional, só se tiver sido feita fora do site)</label><input id="gi" type="file" accept="image/*">
+      <label for="gr">Foto real do prato</label><input id="gr" type="file" accept="image/*">
+      <div class="row"><button class="btn" type="submit">Adicionar à galeria</button><span class="hint" id="amsg"></span></div>
+    </form>
+    <div class="panel">
+      <h3>Importar códigos dos participantes</h3>
+      <label for="imp">Cola aqui tudo do grupo da sessão (podem ser vários códigos misturados com texto)</label>
+      <textarea id="imp" placeholder="NP1:…"></textarea>
+      <div class="row"><button class="btn" id="impb">Importar</button><span class="hint" id="imsg"></span></div>
+      <h3 style="margin-top:22px">Classificação: imagem mais fiel</h3>
+      <ol class="rank" id="rank"></ol>
+      <div class="row"><button class="btn" id="startRev">Começar revelação</button><button class="btn ghost" id="clr">Apagar tudo</button></div>
+      <p class="note">Na revelação usa as setas ← → e Esc para sair.</p>
+    </div>
+  </div>
+  <div id="gal"></div>
+</div></section>
+
+<section id="paper" class="band"><div class="wrap">
+  <h2>Ronda 2 · Paper de Natal</h2>
+  <p class="lede">Em grupos de 3–4 pessoas de países diferentes, escolham uma receita e escrevam o seu mini-artigo. O abstract tem no máximo 50 palavras. Os ingredientes são os “materiais” e a avó é uma referência válida.</p>
+  <div class="cols">
+    <div class="panel" id="pf">
+      <label for="p_t">Título</label><input id="p_t" data-k="t" value="Efeito da fermentação prolongada na volumetria do bolo-rei: um estudo de caso familiar">
+      <label for="p_a">Autores</label><input id="p_a" data-k="a" value="M. Silva, K. Nowak, L. Rossi">
+      <label for="p_f">Afiliação</label><input id="p_f" data-k="f" value="Fórum de Jovens Investigadores, IE-ULisboa">
+      <label for="p_b">Abstract <span class="wc" id="wc"></span></label><textarea id="p_b" data-k="b">Este estudo descreve a preparação tradicional do bolo-rei numa cozinha familiar. A massa levedada durante 12 horas apresentou maior volume e miolo mais leve. Discutem-se a fermentação e a reação de Maillard na formação da crosta. Conclui-se que a paciência é uma variável crítica.</textarea>
+      <label for="p_k">Palavras-chave</label><input id="p_k" data-k="k" value="fermentação; Natal; massa levedada; tradição">
+      <label for="p_i">Introdução: contexto cultural e histórico</label><textarea id="p_i" data-k="i"></textarea>
+      <label for="p_m">Métodos: materiais (ingredientes) e procedimento</label><textarea id="p_m" data-k="m"></textarea>
+      <label for="p_r">Resultados: imagem gerada vs. prato real</label><textarea id="p_r" data-k="r"></textarea>
+      <label for="p_d">Discussão: a ciência por trás do prato</label>
+      <div class="chips" id="sci"></div>
+      <textarea id="p_d" data-k="d"></textarea>
+      <label for="p_c">Referências</label><textarea id="p_c" data-k="c">Avó Maria (1987). Comunicação pessoal, cozinha de Braga.</textarea>
+      <div class="row"><button class="btn" id="pcopy">Copiar texto do paper</button><button class="btn ghost" id="pclr">Limpar</button><span class="hint" id="pmsg"></span></div>
+      <p class="note">O texto de exemplo serve só de modelo: apaguem e escrevam o vosso.</p>
+    </div>
+    <article class="paper" id="pp" aria-live="polite"></article>
+  </div>
+</div></section>
+
+<section id="fecho" class="band"><div class="wrap cols">
+  <div>
+    <h2>Apresentações e reflexão</h2>
+    <p class="lede">Cada grupo tem 1 minuto para o seu paper. Depois, vota-se em duas categorias: <strong>melhor abstract</strong> e <strong>prompt mais fiel</strong>, este último com base na classificação da galeria.</p>
+    <h3>Para conversar no fim</h3>
+    <ol class="rules">
+      <li>A IA representou bem as receitas de todos os países, ou algumas saíram mais “genéricas” ou estereotipadas? Porquê?</li>
+      <li>Que palavras ou detalhes fizeram mais diferença no prompt? O que isso nos diz sobre descrever com rigor?</li>
+      <li>Escrever um prompt e escrever um abstract: o que têm em comum?</li>
+      <li>Que cuidados teríamos ao usar imagens geradas por IA num artigo ou numa tese?</li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h3>Classificação final</h3>
+    <ol class="rank" id="rank2"></ol>
+    <p class="note">Boas festas e boas investigações! 🎄</p>
+  </div>
+</div></section>
+
+<div id="rev" role="dialog" aria-label="Revelação">
+  <div class="stage">
+    <figure><img id="ri" alt="Imagem gerada pela IA"><figcaption id="rp"></figcaption></figure>
+    <figure class="real"><img id="rr" alt="Foto real do prato"><figcaption id="rd"></figcaption></figure>
+  </div>
+  <div class="bar">
+    <span class="q" id="rq"></span>
+    <button class="btn ghost" id="rprev">←</button>
+    <button class="btn" id="rshow">Revelar</button>
+    <span class="score"><button id="rm" aria-label="Menos um ponto">−</button><b id="rs">0</b><button id="rpl" aria-label="Mais um ponto">+</button></span>
+    <button class="btn ghost" id="rnext">→</button>
+    <button class="btn ghost" id="rclose">Fechar</button>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+
+/* navegação */
+const views=['inicio','jogo','galeria','paper','fecho'];
+function route(){const h=location.hash.slice(1);const v=views.includes(h)?h:'inicio';
+  views.forEach(x=>$('#'+x).classList.toggle('on',x===v));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+
+/* temporizador */
+let left=600,tick=null;const tv=$('#tv'),tw=$('#timer');
+const show=()=>{tv.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')};
+function stop(){clearInterval(tick);tick=null;$('#tgo').textContent='▶'}
+tw.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{stop();tw.classList.remove('end');left=b.dataset.m*60;show()});
+$('#tgo').onclick=()=>{if(tick){stop();return}tw.classList.remove('end');if(left<=0)left=600;
+  $('#tgo').textContent='❚❚';tick=setInterval(()=>{left--;show();if(left<=0){stop();tw.classList.add('end')}},1000)};
+
+/* verificador de prompt */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const stop_w=new Set(['de','do','da','dos','das','com','e','a','o','the','of','and','em','no','na']);
+const EN={portugal:['portuguese'],espanha:['spain','spanish'],alemanha:['germany','german'],franca:['france','french'],italia:['italy'],brasil:['brazil'],polonia:['poland','polish'],grecia:['greece','greek'],'reino unido':['british','english','uk'],mexico:['mexican'],ucrania:['ukraine','ukrainian'],romenia:['romania','romanian'],holanda:['dutch','netherlands'],suecia:['sweden','swedish'],china:['chinese'],india:['indian'],angola:['angolan'],mocambique:['mozambique'],'cabo verde':['cape verde','cabo-verdian']};
+function banned(){const src=[$('#dish').value,$('#ctry').value,$('#extra').value].join(',');
+  const toks=new Set();norm(src).split(/[\s,;\-]+/).forEach(t=>{if(t.length>=3&&!stop_w.has(t))toks.add(t)});
+  const c=norm($('#ctry').value).trim();(EN[c]||[]).forEach(w=>w.split(' ').forEach(x=>toks.add(x)));
+  return [...toks].map(t=>t.length>5?t.slice(0,5):t)}
+const used=load('np-tries',0);let tries=used;
+function drawDots(){document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('used',i<tries))}
+function check(){const stems=banned();const txt=$('#prompt').value;let hits=new Set();
+  const html=txt.split(/(\s+|[.,;:!?()"'«»]+)/).map(w=>{const n=norm(w);
+    if(n.trim()&&stems.some(s=>n.startsWith(s))){hits.add(w);return '<mark>'+esc(w)+'</mark>'}return esc(w)}).join('');
+  $('#pv').innerHTML=html||'<span class="hint">Escreve o prompt acima.</span>';
+  const vd=$('#vd');if(!txt.trim()){vd.textContent='';return}
+  if(hits.size){vd.className='verdict bad';vd.textContent='Palavras proibidas: '+[...hits].join(', ')}
+  else{vd.className='verdict ok';vd.textContent='Prompt limpo. Podes gerar a imagem.'}
+  return hits.size}
+['#dish','#ctry','#extra','#prompt'].forEach(s=>$(s).addEventListener('input',check));check();
+
+/* geração de imagens (Pollinations.ai) */
+const POLL='https://image.pollinations.ai/prompt/';
+const imgURL=(p,seed)=>POLL+encodeURIComponent(p)+'?width=768&height=576&nologo=true&model=flux&seed='+seed;
+let shots=load('np-shots',[]);let pick=load('np-pick',-1);tries=shots.length;let busy=false;
+try{$('#me').value=localStorage.getItem('np-me')||''}catch(e){}
+$('#me').addEventListener('input',()=>{try{localStorage.setItem('np-me',$('#me').value)}catch(e){}});
+function drawShots(){drawDots();$('#gen').disabled=busy||tries>=3;$('#gen').style.opacity=$('#gen').disabled?.5:1;
+  $('#thumbs').innerHTML=shots.map((s,i)=>`<button data-k="${i}" class="${i===pick?'sel':''}" aria-label="Escolher a imagem ${i+1}"><img src="${esc(imgURL(s.p,s.seed))}" alt="Tentativa ${i+1}"></button>`).join('');
+  if(!busy&&pick>=0&&shots[pick]){const s=shots[pick];$('#genbox').innerHTML=`<img src="${esc(imgURL(s.p,s.seed))}" alt="Imagem escolhida">`}}
+$('#thumbs').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pick=+b.dataset.k;save('np-pick',pick);drawShots()};
+function generate(retry){const p=$('#prompt').value.trim();if(!p){$('#cmsg').textContent='Escreve primeiro um prompt.';return}
+  if(check()){$('#cmsg').textContent='Retira as palavras proibidas antes de gerar.';return}
+  if(tries>=3)return;busy=true;drawShots();
+  const seed=Math.floor(Math.random()*1e9);const box=$('#genbox');
+  box.innerHTML='<div><div class="spin"></div><span class="hint">A gerar… pode demorar 10 a 40 segundos.</span></div>';
+  const im=new Image();let done=false;
+  const fail=()=>{if(done)return;done=true;busy=false;drawShots();
+    if(!retry){box.innerHTML='<span class="hint">O serviço está ocupado. Nova tentativa automática dentro de 15 s (não conta como tentativa).</span>';setTimeout(()=>generate(true),15000)}
+    else box.innerHTML='<span class="hint">Não foi possível gerar agora. Espera um pouco e carrega outra vez em Gerar imagem.</span>'};
+  const to=setTimeout(fail,90000);
+  im.onload=()=>{if(done)return;done=true;clearTimeout(to);busy=false;shots.push({p,seed});tries=shots.length;pick=shots.length-1;
+    save('np-shots',shots);save('np-pick',pick);box.innerHTML='';box.appendChild(im);im.alt='Imagem gerada';drawShots();
+    $('#cmsg').textContent=tries>=3?'Usaste as 3 tentativas. Escolhe a melhor em baixo.':'Tentativa '+tries+' de 3. Afina o prompt e tenta de novo, ou fica com esta.'};
+  im.onerror=()=>{clearTimeout(to);fail()};im.src=imgURL(p,seed)}
+$('#gen').onclick=()=>generate(false);
+let rarm=false;$('#reset').onclick=()=>{if(!rarm){rarm=true;$('#reset').textContent='Confirmar';setTimeout(()=>{rarm=false;$('#reset').textContent='Recomeçar'},4000);return}
+  rarm=false;$('#reset').textContent='Recomeçar';shots=[];pick=-1;tries=0;save('np-shots',shots);save('np-pick',-1);
+  $('#genbox').innerHTML='<span class="hint">A imagem gerada aparece aqui.</span>';$('#cmsg').textContent='';drawShots()};
+drawShots();
+const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function chosen(){const s=shots[pick];if(!s){$('#cmsg').textContent='Gera e escolhe uma imagem primeiro.';return null}return s}
+$('#code').onclick=async()=>{const s=chosen();if(!s)return;
+  const c='NP1:'+b64e(JSON.stringify({n:$('#me').value.trim()||'Anónimo',o:$('#ctry').value.trim(),d:$('#dish').value.trim(),p:s.p,seed:s.seed}));
+  try{await navigator.clipboard.writeText(c);$('#cmsg').textContent='Código copiado. Cola-o no grupo da sessão.'}
+  catch(e){$('#cmsg').textContent='Copia este código à mão: '+c}};
+$('#send').onclick=()=>{const s=chosen();if(!s)return;
+  entries.push({n:$('#me').value.trim()||'Anónimo',o:$('#ctry').value.trim(),d:$('#dish').value.trim(),p:s.p,seed:s.seed,ai:'',re:'',s:0});persist();renderGal();location.hash='galeria'};
+
+/* galeria */
+let entries=load('np-entries',[]);
+function shrink(file){return new Promise(res=>{if(!file){res('');return}const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height));
+    const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>res('');im.src=r.result};
+  r.onerror=()=>res('');r.readAsDataURL(file)})}
+const safeImg=u=>/^data:image\//.test(u||'')?u:'';
+const aiSrc=e=>safeImg(e.ai)||(e.seed!=null&&e.p?imgURL(e.p,e.seed):'');
+function persist(){if(!save('np-entries',entries))$('#amsg').textContent='Atenção: o browser não guardou (memória cheia). A galeria funciona até fechares a página.'}
+function rankHTML(){if(!entries.length)return '<li><span class="hint">Ainda sem receitas.</span></li>';
+  return [...entries].sort((a,b)=>b.s-a.s).map((e,i)=>`<li><span>${i+1}. ${esc(e.n)} <span class="hint">· ${esc(e.o)}</span></span><b>${e.s} pts</b></li>`).join('')}
+function renderGal(){$('#rank').innerHTML=rankHTML();$('#rank2').innerHTML=rankHTML();
+  if(!entries.length){$('#gal').innerHTML='<div class="empty">A galeria está vazia. Adiciona a primeira receita no formulário acima, ou usa “Levar para a galeria” no verificador de prompt.</div>';return}
+  $('#gal').innerHTML='<div class="grid">'+entries.map((e,i)=>`<div class="entry"><div class="ph">${aiSrc(e)?`<img src="${esc(aiSrc(e))}" alt="Imagem gerada para ${esc(e.n)}">`:'sem imagem da IA'}</div>
+    <div class="bd"><strong>${esc(e.n)}</strong><span class="hint">${esc(e.o)}</span><span class="pr">${esc(e.p)}</span>
+    <label class="addreal">${safeImg(e.re)?'Foto real ✓ (trocar)':'Juntar foto real'}<input type="file" accept="image/*" data-f="${i}"></label>
+    <div class="score"><button data-i="${i}" data-d="-1" aria-label="Menos um ponto">−</button><b>${e.s}</b><button data-i="${i}" data-d="1" aria-label="Mais um ponto">+</button>
+    <button class="btn ghost" data-r="${i}" style="margin-left:auto">Revelar</button><button data-x="${i}" aria-label="Apagar">×</button></div></div></div>`).join('')+'</div>'}
+$('#gal').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.d){entries[+b.dataset.i].s+=+b.dataset.d;persist();renderGal()}
+  else if(b.dataset.r){openRev(+b.dataset.r)}
+  else if(b.dataset.x){entries.splice(+b.dataset.x,1);persist();renderGal()}});
+$('#gal').addEventListener('change',async ev=>{const f=ev.target.closest('input[data-f]');if(!f||!f.files[0])return;
+  entries[+f.dataset.f].re=await shrink(f.files[0]);persist();renderGal()});
+$('#impb').onclick=()=>{const found=$('#imp').value.match(/NP1:[A-Za-z0-9_-]+/g)||[];let n=0,bad=0;
+  found.forEach(c=>{try{const o=JSON.parse(b64d(c.slice(4)));
+    if(typeof o.p!=='string'||typeof o.seed!=='number')throw 0;
+    if(entries.some(e=>e.seed===o.seed&&e.p===o.p))return;
+    entries.push({n:String(o.n||'Anónimo').slice(0,60),o:String(o.o||'').slice(0,80),d:String(o.d||'').slice(0,80),p:o.p.slice(0,1500),seed:o.seed,ai:'',re:'',s:0});n++}catch(e){bad++}});
+  persist();renderGal();$('#imsg').textContent=found.length?`${n} receita(s) importada(s)${bad?`, ${bad} código(s) inválido(s)`:''}.`:'Nenhum código NP1: encontrado.';if(n)$('#imp').value=''};
+$('#addf').addEventListener('submit',async ev=>{ev.preventDefault();$('#amsg').textContent='A preparar imagens…';
+  const ai=await shrink($('#gi').files[0]),re=await shrink($('#gr').files[0]);
+  entries.push({n:$('#gn').value.trim(),o:$('#go').value.trim(),d:$('#gd').value.trim(),p:$('#gp').value.trim(),ai,re,s:0});
+  $('#amsg').textContent='Adicionada.';persist();renderGal();ev.target.reset()});
+let armed=false;$('#clr').onclick=()=>{if(!armed){armed=true;$('#clr').textContent='Confirmar: apagar tudo';setTimeout(()=>{armed=false;$('#clr').textContent='Apagar tudo'},4000);return}
+  entries=[];persist();renderGal();armed=false;$('#clr').textContent='Apagar tudo'};
+renderGal();
+
+/* revelação */
+let ri=0;const rev=$('#rev');
+function paintRev(){const e=entries[ri];if(!e)return;rev.classList.remove('shown');
+  $('#ri').src=aiSrc(e)||'data:image/gif;base64,R0lGODlhAQABAAAAACw=';$('#rr').src=safeImg(e.re)||'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  $('#rp').textContent='Prompt: '+(e.p||'—');$('#rd').textContent=e.d+(e.o?' · '+e.o:'');
+  $('#rq').textContent=`${ri+1}/${entries.length} · Que prato será este? Receita de ${e.n}`;$('#rs').textContent=e.s}
+function openRev(i){if(!entries.length){$('#amsg').textContent='Adiciona primeiro uma receita.';return}ri=i||0;rev.classList.add('on');paintRev();$('#rshow').focus()}
+function closeRev(){rev.classList.remove('on');renderGal()}
+$('#startRev').onclick=()=>openRev(0);$('#rclose').onclick=closeRev;
+$('#rshow').onclick=()=>{rev.classList.add('shown');$('#rq').textContent='É '+entries[ri].d+'! Quanto se parece? Votem com + e −.'};
+$('#rnext').onclick=()=>{ri=(ri+1)%entries.length;paintRev()};$('#rprev').onclick=()=>{ri=(ri-1+entries.length)%entries.length;paintRev()};
+const bump=d=>{entries[ri].s+=d;$('#rs').textContent=entries[ri].s;persist()};$('#rpl').onclick=()=>bump(1);$('#rm').onclick=()=>bump(-1);
+addEventListener('keydown',ev=>{if(!rev.classList.contains('on'))return;if(ev.key==='Escape')closeRev();if(ev.key==='ArrowRight')$('#rnext').click();if(ev.key==='ArrowLeft')$('#rprev').click()});
+
+/* paper */
+const SCI=[
+ ['Reação de Maillard','A crosta dourada e os aromas tostados resultam da reação de Maillard, entre açúcares redutores e aminoácidos, que acelera a temperaturas acima de cerca de 140 °C.'],
+ ['Caramelização','A cor âmbar e o sabor da calda devem-se à caramelização: o açúcar, aquecido a cerca de 160 °C ou mais, decompõe-se e forma novos compostos de cor e aroma, sem precisar de proteínas.'],
+ ['Fermentação','As leveduras (Saccharomyces cerevisiae) consomem açúcares e libertam dióxido de carbono e etanol; o gás fica retido na rede de glúten e faz a massa crescer.'],
+ ['Emulsão','A textura cremosa resulta de uma emulsão: gotículas de gordura dispersas em água, estabilizadas pela lecitina da gema de ovo.'],
+ ['Gelatinização do amido','Ao aquecer em líquido, os grânulos de amido absorvem água e incham (por volta dos 60–70 °C), o que espessa a mistura, como no arroz-doce ou na aletria.'],
+ ['Cristalização do açúcar','A textura depende do tamanho dos cristais de açúcar: arrefecer e mexer de forma controlada, ou juntar açúcar invertido, evita cristais grandes e arenosos.'],
+ ['Espuma de claras','Ao bater as claras, as proteínas desnaturam e formam uma rede que aprisiona bolhas de ar, a base de suspiros e merengues.']];
+$('#sci').innerHTML=SCI.map((s,i)=>`<button type="button" data-s="${i}">+ ${esc(s[0])}</button>`).join('');
+$('#sci').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=$('#p_d');d.value=(d.value.trim()?d.value.trim()+' ':'')+SCI[+b.dataset.s][1];paint();savePaper()};
+const PF=[...document.querySelectorAll('#pf [data-k]')];const def={};PF.forEach(el=>def[el.dataset.k]=el.value);
+const draft=load('np-paper',null);if(draft)PF.forEach(el=>{if(draft[el.dataset.k]!=null)el.value=draft[el.dataset.k]});
+const V=k=>PF.find(el=>el.dataset.k===k).value.trim();
+const words=s=>s.trim()?s.trim().split(/\s+/).length:0;
+function paint(){const n=words(V('b'));const wc=$('#wc');wc.textContent=`(${n}/50 palavras)`;wc.classList.toggle('over',n>50);
+  const sec=(h,k)=>V(k)?`<h4>${h}</h4><p>${esc(V(k))}</p>`:'';
+  $('#pp').innerHTML=`<div class="jr"><span>Revista Internacional de Ciência Natalícia</span><span>Vol. 1 · Fórum Café, IE-ULisboa · 18 dez 2026</span></div>
+  <h3>${esc(V('t')||'Título do artigo')}</h3><div class="au">${esc(V('a'))}</div><div class="af">${esc(V('f'))}</div>
+  <div class="abs"><strong>Abstract.</strong> ${esc(V('b'))}${V('k')?`<br><strong>Palavras-chave:</strong> ${esc(V('k'))}`:''}</div>
+  ${sec('1. Introdução','i')}${sec('2. Métodos','m')}${sec('3. Resultados','r')}${sec('4. Discussão','d')}${sec('Referências','c')}`}
+function savePaper(){const o={};PF.forEach(el=>o[el.dataset.k]=el.value);save('np-paper',o)}
+PF.forEach(el=>el.addEventListener('input',()=>{paint();savePaper()}));paint();
+$('#pcopy').onclick=async()=>{const t=[V('t'),V('a'),V('f'),'','Abstract: '+V('b'),'Palavras-chave: '+V('k'),'','1. Introdução',V('i'),'','2. Métodos',V('m'),'','3. Resultados',V('r'),'','4. Discussão',V('d'),'','Referências',V('c')].join('\n');
+  try{await navigator.clipboard.writeText(t);$('#pmsg').textContent='Texto copiado.'}catch(e){$('#pmsg').textContent='Não foi possível copiar.'}};
+$('#pclr').onclick=()=>{PF.forEach(el=>el.value='');paint();savePaper();$('#pmsg').textContent='Formulário limpo.'};
+}
+</script>
+</body>
+</html>
