@@ -312,7 +312,7 @@ function check(){const stems=banned();const txt=$('#prompt').value;let hits=new 
    Gerador principal: o teu Worker do Cloudflare. Cola o endereço dele entre as aspas, por exemplo
    const WORKER_URL='https://natal-em-prompt.o-teu-nome.workers.dev';
    Se ficar vazio, ou se o Worker falhar, o site usa o Pollinations.ai como reserva. */
-const WORKER_URL='';
+const WORKER_URL='https://natal-em-prompt.forumcafe.workers.dev';
 const POLL='https://image.pollinations.ai/prompt/';
 async function genCF(p,seed){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),60000);
   try{const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,seed}),signal:ac.signal});
